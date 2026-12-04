@@ -21,7 +21,7 @@ Reactで画面を作るときに使う、あらかじめ用意された便利な
 	3. コード上の useState("") という文字自体は書き換わりませんが、次に画面が更新されるとき、Reactは裏側のロッカーから最新の "あ" を取り出して text に渡してくれます。
 
 
-> React公式の関数であり、呼び出された瞬間に「1番目にデータ、2番目に更新用関数」をセットで「2つの要素が入った配列」として作って返してくれる仕様
+> useStateはReact公式の関数であり、呼び出された瞬間に「1番目にデータ、2番目に更新用関数」をセットで「2つの要素が入った配列」として作って返してくれる仕様
 	// useState([]) が返してくるもののイメージ
 	[
   	　[],                      // 0番目：あなたが () の中で指定した初期値（空の配列）
@@ -50,7 +50,7 @@ ex. UseMemos
 - useState("")
 ユーザーが画面の入力欄に打ち込んだ「入力中の文字」を記憶しておく箱。
 - useEffect(...)
-アプリが開かれた最初の1回だけ、loadMemosを動かすスイッチ。
+値が変更されたときに中の処理を行う。
 
 
 ### 型
@@ -88,7 +88,7 @@ ex. useState("")
 	{ id: 1, name: "田中" }→ { id: number; name: string } 型
 
 #### ジェネリクス
-使うときに外から型を指定できる、汎用的な仕組み＜型＞
+<>を使って型を後から柔軟に決められる仕組み全体
 ex. useState<Memo[]>
 	<string>, <number>, <boolean> 
 	<string[]>,<number[]>, <Memo[]>
@@ -96,6 +96,29 @@ ex. useState<Memo[]>
 	<"loading" | "success" | "error"> ←特定の文字しか入らないようにする
 	<{ id: number; text: string }>
 > 初期値が[]や`null`のときよく用いる
+
+**ジェネリクスの例**
+1. Promise<○○>（非同期処理の結果）
+// 通信して、最終的に Memo の一覧（Memo[]）を返す関数
+async function getMemos(): Promise<Memo[]> {
+// ...
+}
+
+2. useState<○○>（Reactのデータ保存）
+// 入力されたテキスト（string）を保存する箱
+const [text, setText] = useState<string>("");
+
+// メモの一覧（Memo[]）を保存する箱
+const [memos, setMemos] = useState<Memo[]>([]);
+
+
+3. イベント名<HTML要素名>（画面操作のイベント）
+// フォームが送信されたとき
+function handleSubmit(e: React.FormEvent<HTMLFormElement>) { ... }
+
+// 入力欄の文字が変わったとき
+function handleChange(e: React.ChangeEvent<HTMLInputElement>) { ... }
+
 
 #### ユニオン型
 「A　または B のどちらか」という複数の型を許可する書き方
@@ -159,6 +182,28 @@ Reactでは新しいデータを更新する際に配列は交換せず、setMem
 第2引数でどの値が変わったら再実行するかを指定する。
 []は見張るものが何もないという意味で(中に変数が入っていないためずっと[]のまま変化しない)、アプリを開いた最初の一回だけ実行する（memosやtextの値の変化には反応しない）
 
-`async`: 関数に「非同期処理ができる」という性質をつける(定義するときのオプション)
+`async`: 関数に「非同期処理ができる」という性質をつける。(定義するときのオプション) 時間がかかる処理を順番に待つための宣言。
 `loadMemos()`: 定義した関数を実際に実行する命令
 `void`:結果を受け取らないという指示。(処理を実行するときのオプション)
+
+### async function addMemo(event: SubmitEvent<HTMLFormElement>) {
+        // textを追加するリクエスト
+        // Memoの一覧を取得するリクエスト
+	}
+　`addMemo`:　フォームが送信されたときに実行される関数名
+
+event: SubmitEvent<HTMLFormElement>
+`event`：引数（ユーザー指定）
+`: SubmitEvent<>`：ジェネリック型
+`<HTMLFormElement>`：型引数
+SubmitEventという型の工場にHTMLFormElementという型引数を渡して完成品を作るイメージ
+
+### async function removeMemo(id: number) {
+        // Memoを削除するリクエスト
+        // Memoの一覧を取得するリクエスト
+}
+id（数値）を引数として受け取り、そのIDのメモを削除して最新の一覧を取得する関数
+
+オブジェクト型のidのみ指定
+> この場合引数名がid
+
