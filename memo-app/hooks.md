@@ -207,3 +207,111 @@ id（数値）を引数として受け取り、そのIDのメモを削除して�
 オブジェクト型のidのみ指定
 > この場合引数名がid
 
+### return {
+		memos,
+		text,
+		setText,
+		addMemo,
+		removeMemo,
+	};
+
+データを返すよう決定している。(処理関数は入らない)
+
+
+### fetch
+`fetch`: 書き方次第で「所得・作成・更新・削除」のすべてのHTMLメソッドをこなせる  
+
+> 基本の3ステップ
+  1. `await fetch(URL, オプション)でサーバーにリクエストを送る。
+  2. `if(!response.ok)で通信が本当に成功したかチェックする。
+  3. `await response.json()`でレスポンスから中身を取り出す
+※ URLだけを書く ⇒ "GET"
+
+
+> `fetch` の2つの特徴（注意点）
+  1. データ取り出しは2段階（2回の `await`）
+     * `fetch()` で届くのは「箱（Response）」の状態。
+     * 中身を取り出すために `await response.json()` などが別途必要。
+  2. 404や500エラーでも `catch` に行かない
+     * ネットワーク自体が繋がっていれば「通信成功」とみなされる。
+     * `if (!response.ok)` で手動チェックしてエラーを投げる（`throw`）必要がある。
+
+
+
+
+### getの所得
+
+```ts
+async function loadMemos() {
+    try {
+        const response = await fetch("/api/memos");
+        if (!response.ok) throw new Error("メモを読み込めませんでした");
+
+        setMemos((await response.json()) as Memo[]);
+    } catch (cause) {
+        console.error(cause);
+    }
+}
+
+void loadMemos();
+```
+APIからメモの一覧データを非同期で所得し、画面の状態に保存する処理
+
+#### try ... catch
+エラーが起きるかもしれない処理を安全に実行し、もしエラーが起きた時にプログラム全体が止まってしまうのを防ぐ仕組み
+> tryがサーカスの綱渡りで、catchが下に張られた安全ネット
+```ts
+try {
+  // 1. まずはここを実行してみる（綱渡り）
+  // エラーが起きるかもしれない処理を書く
+} catch (error) {
+  // 2. もし try の中でエラーが起きたら、ここに飛んでくる（安全ネット）
+  // エラーが起きたときの対処法を書く
+}
+```
+#### const response = await fetch("/api/memos");
+
+`await ○○`: ○○の処理が完了するまで、一時停止して待てという命令
+> awaitを書かないと、データが届く前に次の行のプログラムが勝手に進んでエラーになってしまう
+
+`fetch()`
+```ts
+// 今回の書き方
+await fetch("/api/memos");
+// 実際に裏側でやっていること（オプションを省略した形）
+await fetch("/api/memos", {
+  method: "GET" // ← これが自動で選ばれる！
+});
+```
+
+`"/api/memos"`
+URL。
+```
+URL
+- 先頭が `/` (相対パス)　＝ 100 ％同じサーバー
+- 先頭が `http://` または `https://` （絶対URL）＝ 外部のサーバー
+```
+
+#### if (!response.ok) throw new Error("メモを読み込めませんでした");
+`response.ok` : HTTPステータスコード200~299
+`!○○`: ○○でないとき
+> JS/TS 意味を変える主な記号
+* **`!`**（否定）: `true` と `false` を反転させる（例: `!isDone`）
+* **`!!`**（二重否定）: 値を強制的に `true` か `false` に変換する（例: `!!text`）
+* **`?.`**（オプショナルチェーン）: データが空（`null`等）でもエラーにせず安全に取り出す（例: `user?.name`）
+* **`??`**（Null合体）: 左が空のときだけ右の初期値を使う（例: `title ?? "無題"`）
+* **`...`**（スプレッド構文）: 配列やオブジェクトの中身を展開・コピーする（例: `[...memos, newMemo]`）
+* **`変数!`**（TS限定・非null宣言）: 「絶対に空ではない」とTSに言い切る（例: `el!`）
+
+`new`: 設計図から新しいデータを作る
+※実は今回のErrorも最初からJavaScriptに用意されているクラス
+
+`new Error("...")` : エラーオブジェクト（報告書）を作成する
+> ** Errorオブジェクト **
+* name: "Error"
+* message :"..."(今回の場合「メモを読み込めませんでした」)
+* stack: "at getMemos (App.tsx:15:23)..."　プログラムの何行目で起きたかの追跡記録
+
+`throw ○○` : ○○（通常は new Error(...)）を外の階層（catch）に投げる命令。投げた瞬間、その後の処理は一切実行されずに強制中断される。
+
+
